@@ -1,0 +1,69 @@
+<UserControl x:Class="SenKeyManager.Views.DashboardPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <TextBlock Style="{StaticResource PageTitle}" Text="داشبورد"/>
+        <TextBlock Style="{StaticResource PageSubtitle}" Text="نمای کلی کلیدهای امضای اندروید شما"/>
+
+        <Border x:Name="ReadOnlyAlert" Style="{StaticResource AlertDanger}" Margin="0,0,0,14" Visibility="Collapsed">
+            <TextBlock x:Name="ReadOnlyAlertText" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+        </Border>
+
+        <Border x:Name="BackupAlert" Style="{StaticResource AlertWarning}" Margin="0,0,0,14" Visibility="Collapsed">
+            <TextBlock x:Name="BackupAlertText" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+        </Border>
+
+        <UniformGrid Columns="4" Margin="-6,0,-6,10">
+            <Border Style="{StaticResource Card}" Padding="18" Margin="6">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource MutedText}" Text="تعداد کلیدها"/>
+                    <TextBlock x:Name="KeyCountText" FontSize="28" FontWeight="Bold" Margin="0,6,0,0"
+                               Foreground="{DynamicResource AccentBrush}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="18" Margin="6">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource MutedText}" Text="Workflow های متصل"/>
+                    <TextBlock x:Name="WorkflowCountText" FontSize="28" FontWeight="Bold" Margin="0,6,0,0"
+                               Foreground="{DynamicResource TextBrush}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="18" Margin="6">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource MutedText}" Text="آخرین پشتیبان"/>
+                    <TextBlock x:Name="LastBackupText" FontSize="16" FontWeight="SemiBold" Margin="0,12,0,0"
+                               TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="18" Margin="6">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource MutedText}" Text="وضعیت ذخیره‌سازی"/>
+                    <TextBlock x:Name="StorageText" FontSize="16" FontWeight="SemiBold" Margin="0,12,0,0"
+                               TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <Border Style="{StaticResource AlertWarning}" Margin="0,0,0,18">
+            <StackPanel>
+                <TextBlock Text="هشدار مهم دربارهٔ گم شدن کلید" FontWeight="Bold" Margin="0,0,0,4"
+                           Foreground="{DynamicResource TextBrush}"/>
+                <TextBlock TextWrapping="Wrap" LineHeight="22" Foreground="{DynamicResource TextBrush}"
+                           Text="اگر کلید امضای یک برنامه را گم کنید، دیگر نمی‌توانید نسخهٔ جدیدی از همان برنامه را با همان امضا منتشر کنید و کاربران نمی‌توانند آن را به‌روزرسانی کنند. بعد از ساخت هر کلید، حتماً یک پشتیبان رمزدار بگیرید و آن را در چند جای امن نگه دارید."/>
+            </StackPanel>
+        </Border>
+
+        <TextBlock Style="{StaticResource SectionTitle}" Text="میان‌بُرها" Margin="0,0,0,8"/>
+        <WrapPanel Margin="-4,0,0,14">
+            <Button Style="{StaticResource PrimaryButton}" Content="ساخت کلید جدید" Margin="4" Click="GoCreate_Click"/>
+            <Button Content="مدیریت پروژه‌ها" Margin="4" Click="GoProjects_Click"/>
+            <Button Content="پشتیبان‌گیری و بازیابی" Margin="4" Click="GoBackup_Click"/>
+            <Button Content="تنظیمات امنیتی" Margin="4" Click="GoSecurity_Click"/>
+        </WrapPanel>
+
+        <TextBlock Style="{StaticResource SectionTitle}" Text="آخرین کلیدها" Margin="0,0,0,8"/>
+        <StackPanel x:Name="RecentPanel"/>
+        <TextBlock x:Name="EmptyRecentText" Style="{StaticResource MutedText}" Visibility="Collapsed"
+                   Text="هنوز کلیدی ساخته نشده است. از دکمهٔ «ساخت کلید جدید» شروع کنید."/>
+    </StackPanel>
+</UserControl>
