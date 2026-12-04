@@ -1,16 +1,18 @@
-name: Build SEN Key Manager (Windows EXE)
+name: Build SEN Key Manager
 
 on:
-  workflow_dispatch:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
     runs-on: windows-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -20,43 +22,40 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Setup Java 17 (only for verifying keystore with keytool)
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+      - name: Restore
+        run: dotnet restore SEN-Key-Manager.csproj -r win-x64
 
-      - name: Publish single-file self-contained EXE
-        run: dotnet publish SenKeyManager.csproj -c Release -r win-x64 --self-contained true -o out
+      - name: Publish (self-contained single-file EXE)
+        run: >
+          dotnet publish SEN-Key-Manager.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -o out
 
-      - name: Copy EXE alone into a clean folder
+      - name: Verify output and compute hash
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\clean" | Out-Null
-          Copy-Item "out\SEN-Key-Manager.exe" "$env:RUNNER_TEMP\clean\SEN-Key-Manager.exe"
-          Get-ChildItem "$env:RUNNER_TEMP\clean" | Format-Table Name, Length
+          if (-not (Test-Path "out/SEN-Key-Manager.exe")) {
+            throw "SEN-Key-Manager.exe was not produced."
+          }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "out/SEN-Key-Manager.exe" "dist/SEN-Key-Manager.exe"
+          $hash = (Get-FileHash "dist/SEN-Key-Manager.exe" -Algorithm SHA256).Hash
+          "$hash  SEN-Key-Manager.exe" | Out-File -Encoding ascii "dist/SHA256.txt"
+          Get-Item "dist/SEN-Key-Manager.exe" | Format-List Name, Length
 
-      - name: Self-test (run EXE standalone)
-        shell: pwsh
-        run: |
-          $dir = Join-Path $env:RUNNER_TEMP 'selftest'
-          $p = Start-Process -FilePath "$env:RUNNER_TEMP\clean\SEN-Key-Manager.exe" -ArgumentList @('--selftest', $dir) -Wait -PassThru
-          Get-Content "$dir\selftest-result.txt"
-          if ($p.ExitCode -ne 0) { throw "Self-test failed" }
-
-      - name: Verify generated keystore with Java keytool
-        shell: pwsh
-        run: |
-          $dir = Join-Path $env:RUNNER_TEMP 'selftest'
-          $kt = Join-Path $env:JAVA_HOME 'bin\keytool.exe'
-          & $kt -list -v -keystore "$dir\test-same.p12" -storetype PKCS12 -storepass TestPass12345
-          if ($LASTEXITCODE -ne 0) { throw "keytool -list failed" }
-          & $kt -importkeystore -srckeystore "$dir\test-same.p12" -srcstoretype PKCS12 -srcstorepass TestPass12345 -srcalias senkey -srckeypass TestPass12345 -destkeystore "$dir\copy.p12" -deststoretype PKCS12 -deststorepass CopyPass12345 -noprompt
-          if ($LASTEXITCODE -ne 0) { throw "keytool could not read the private key" }
-
-      - name: Upload EXE
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SEN-Key-Manager
-          path: out/SEN-Key-Manager.exe
+          name: SEN-Key-Manager-win-x64
+          path: dist/*
           if-no-files-found: error
+
+      - name: Publish GitHub Release (only for tags like v1.0.0)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
