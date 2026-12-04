@@ -1,122 +1,174 @@
-<UserControl x:Class="SenKeyManager.Views.CreateKeyPage"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel>
-        <TextBlock Style="{StaticResource PageTitle}" Text="ساخت کلید جدید"/>
-        <TextBlock Style="{StaticResource PageSubtitle}" Text="یک Keystore استاندارد اندروید بسازید؛ سازگار با Gradle و apksigner"/>
+using System;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using SenKeyManager.Models;
+using SenKeyManager.Services;
 
-        <Border x:Name="ReadOnlyAlert" Style="{StaticResource AlertDanger}" Margin="0,0,0,14" Visibility="Collapsed">
-            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"
-                       Text="برنامه در حالت فقط‌خواندنی است (فایل ذخیره خوانده نشد)؛ ساخت کلید جدید فعلاً غیرفعال است."/>
-        </Border>
+namespace SenKeyManager.Views;
 
-        <Border Style="{StaticResource AlertWarning}" Margin="0,0,0,16">
-            <TextBlock TextWrapping="Wrap" LineHeight="22" Foreground="{DynamicResource TextBrush}"
-                       Text="رمزها را جایی امن یادداشت کنید و بعد از ساخت کلید حتماً پشتیبان بگیرید. بدون کلید و رمز آن، امکان به‌روزرسانی برنامه با همان امضا وجود ندارد."/>
-        </Border>
+public partial class CreateKeyPage : UserControl, IDisposable
+{
+    private static readonly Regex AliasRx = new(@"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,62}$", RegexOptions.Compiled);
+    private static readonly Regex PasswordRx = new(@"^[\x21-\x7E]{6,128}$", RegexOptions.Compiled);
+    private static readonly Regex CountryRx = new(@"^[A-Za-z]{2}$", RegexOptions.Compiled);
 
-        <Border Style="{StaticResource Card}" Padding="22" Margin="0,0,0,16">
-            <StackPanel>
-                <TextBlock Style="{StaticResource SectionTitle}" Text="مشخصات کلید"/>
-                <Grid Margin="0,14,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="18"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
+    public CreateKeyPage()
+    {
+        InitializeComponent();
+        if (KeyRepository.Current.IsReadOnly)
+        {
+            ReadOnlyAlert.Visibility = Visibility.Visible;
+            CreateButton.IsEnabled = false;
+        }
+    }
 
-                    <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,16">
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="نام پروژه"/>
-                        <TextBox x:Name="ProjectNameBox" MaxLength="80"/>
-                        <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                   Text="فقط برای شناخت خودتان؛ مثلاً «اپ فروشگاه». بعداً قابل تغییر است."/>
-                    </StackPanel>
+    public void Dispose()
+    {
+        // رمزها فقط داخل کنترل‌ها هستند؛ هنگام خروج پاک می‌شوند.
+        StorePwBox.Clear();
+        StorePwConfirmBox.Clear();
+        KeyPwBox.Clear();
+    }
 
-                    <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,16">
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Alias (نام مستعار کلید)"/>
-                        <TextBox x:Name="AliasBox" Style="{StaticResource LtrTextBox}" MaxLength="63" Text="upload"/>
-                        <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                   Text="فقط حروف انگلیسی، عدد و - _ . ؛ بعد از ساخت قابل تغییر نیست."/>
-                    </StackPanel>
+    private static void Fail(Exception ex, string context)
+    {
+        if (ex is KeystoreException || ex is StorageException || ex is BackupException)
+        {
+            UiService.ShowError(ex.Message);
+        }
+        else
+        {
+            AppLog.Error(context, ex);
+            UiService.ShowError("خطای غیرمنتظره‌ای رخ داد. جزئیات (بدون رمز) در فایل لاگ ثبت شد.");
+        }
+    }
 
-                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,16">
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="رمز Keystore (Store Password)"/>
-                        <PasswordBox x:Name="StorePwBox"/>
-                        <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                   Text="حداقل ۶ نویسه، فقط حروف انگلیسی/عدد/نمادها، بدون فاصله و بدون حروف فارسی."/>
-                    </StackPanel>
+    private static string RandomPassword(int length = 24)
+    {
+        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+        var arr = new char[length];
+        for (int i = 0; i < length; i++)
+            arr[i] = chars[RandomNumberGenerator.GetInt32(chars.Length)];
+        return new string(arr);
+    }
 
-                    <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,16">
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="تکرار رمز Keystore"/>
-                        <PasswordBox x:Name="StorePwConfirmBox"/>
-                    </StackPanel>
+    private void GeneratePassword_Click(object sender, RoutedEventArgs e)
+    {
+        var pw = RandomPassword();
+        StorePwBox.Password = pw;
+        StorePwConfirmBox.Password = pw;
+        KeyPwBox.Clear();
+        UiService.Toast("رمز قوی ساخته شد. بعد از ذخیره، از صفحهٔ «پروژه‌ها» می‌توانید آن را ببینید و کپی کنید.", ToastKind.Info);
+    }
 
-                    <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,4">
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="رمز کلید (Key Password) — اختیاری"/>
-                        <PasswordBox x:Name="KeyPwBox"/>
-                        <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                   Text="اگر خالی بماند، همان رمز Keystore استفاده می‌شود. در فرمت PKCS#12 این دو رمز باید یکی باشند."/>
-                    </StackPanel>
+    private void Clear_Click(object sender, RoutedEventArgs e) => ClearForm();
 
-                    <StackPanel Grid.Row="2" Grid.Column="2" VerticalAlignment="Top" Margin="0,24,0,0">
-                        <Button Content="ساخت رمز قوی و تصادفی" Click="GeneratePassword_Click" HorizontalAlignment="Right"/>
-                    </StackPanel>
-                </Grid>
-            </StackPanel>
-        </Border>
+    private void ClearForm()
+    {
+        ProjectNameBox.Clear();
+        AliasBox.Text = "upload";
+        StorePwBox.Clear();
+        StorePwConfirmBox.Clear();
+        KeyPwBox.Clear();
+        CnBox.Clear();
+        OrgBox.Clear();
+        CountryBox.Clear();
+    }
 
-        <Border Style="{StaticResource Card}" Padding="22" Margin="0,0,0,16">
-            <StackPanel>
-                <TextBlock Style="{StaticResource SectionTitle}" Text="اطلاعات گواهی (اختیاری)"/>
-                <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,12" TextWrapping="Wrap"
-                           Text="اگر خالی بگذارید، برنامه مقدار پیش‌فرض مناسب می‌گذارد. این اطلاعات فقط در گواهی داخل کلید ثبت می‌شود."/>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="18"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="18"/>
-                        <ColumnDefinition Width="120"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="نام (CN)"/>
-                        <TextBox x:Name="CnBox" Style="{StaticResource LtrTextBox}" MaxLength="64"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="سازمان (O)"/>
-                        <TextBox x:Name="OrgBox" Style="{StaticResource LtrTextBox}" MaxLength="64"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="4">
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="کد کشور"/>
-                        <TextBox x:Name="CountryBox" Style="{StaticResource LtrTextBox}" MaxLength="2"/>
-                    </StackPanel>
-                </Grid>
-            </StackPanel>
-        </Border>
+    private bool Bad(string message, Control focus)
+    {
+        UiService.ShowMessage("بررسی اطلاعات", message, DialogKind.Warning);
+        focus.Focus();
+        return false;
+    }
 
-        <Border Style="{StaticResource Card}" Padding="22" Margin="0,0,0,16">
-            <StackPanel>
-                <TextBlock Style="{StaticResource SectionTitle}" Text="مشخصات فنی (ثابت)"/>
-                <WrapPanel Margin="-4,10,0,0">
-                    <Border Style="{StaticResource Badge}" Margin="4"><TextBlock Text="RSA 2048" Foreground="{DynamicResource AccentBrush}"/></Border>
-                    <Border Style="{StaticResource Badge}" Margin="4"><TextBlock Text="اعتبار ۱۰٬۰۰۰ روز" Foreground="{DynamicResource AccentBrush}"/></Border>
-                    <Border Style="{StaticResource Badge}" Margin="4"><TextBlock Text="فرمت PKCS#12" Foreground="{DynamicResource AccentBrush}"/></Border>
-                    <Border Style="{StaticResource Badge}" Margin="4"><TextBlock Text="امضای SHA-256" Foreground="{DynamicResource AccentBrush}"/></Border>
-                </WrapPanel>
-                <TextBlock Style="{StaticResource MutedText}" Margin="0,10,0,0" TextWrapping="Wrap"
-                           Text="قبل از ذخیره، برنامه کلید ساخته‌شده را دوباره می‌خواند و کامل بررسی می‌کند. اگر بررسی ناموفق باشد، چیزی ذخیره نمی‌شود. کلید موجود هرگز بی‌صدا جایگزین نمی‌شود."/>
-            </StackPanel>
-        </Border>
+    private bool ValidateForm()
+    {
+        var project = ProjectNameBox.Text.Trim();
+        var alias = AliasBox.Text.Trim();
+        var pw = StorePwBox.Password;
+        var pw2 = StorePwConfirmBox.Password;
+        var keyPw = KeyPwBox.Password;
+        var country = CountryBox.Text.Trim();
 
-        <WrapPanel Margin="-4,0,0,0">
-            <Button x:Name="CreateButton" Style="{StaticResource PrimaryButton}" Content="ساخت و ذخیرهٔ کلید"
-                    Margin="4" Click="Create_Click"/>
-            <Button Style="{StaticResource GhostButton}" Content="پاک کردن فرم" Margin="4" Click="Clear_Click"/>
-        </WrapPanel>
-    </StackPanel>
-</UserControl>
+        if (project.Length == 0) return Bad("نام پروژه را وارد کنید.", ProjectNameBox);
+        if (!AliasRx.IsMatch(alias))
+            return Bad("Alias نامعتبر است. فقط حروف انگلیسی، عدد و علامت‌های - _ . مجاز است و باید با حرف یا عدد شروع شود.", AliasBox);
+        if (!PasswordRx.IsMatch(pw))
+            return Bad("رمز Keystore باید حداقل ۶ نویسه باشد و فقط شامل حروف انگلیسی، عدد و نمادها باشد (بدون فاصله و حروف فارسی).", StorePwBox);
+        if (pw != pw2) return Bad("تکرار رمز با رمز Keystore یکسان نیست.", StorePwConfirmBox);
+        if (keyPw.Length > 0 && keyPw != pw)
+            return Bad("در فرمت PKCS#12 رمز کلید باید دقیقاً با رمز Keystore یکی باشد. این فیلد را خالی بگذارید یا همان رمز را بنویسید.", KeyPwBox);
+        if (country.Length > 0 && !CountryRx.IsMatch(country))
+            return Bad("کد کشور باید دو حرف انگلیسی باشد؛ مثلاً IR یا US.", CountryBox);
+        return true;
+    }
+
+    private void Create_Click(object sender, RoutedEventArgs e)
+    {
+        var repo = KeyRepository.Current;
+        if (repo.IsReadOnly)
+        {
+            UiService.ShowError("برنامه در حالت فقط‌خواندنی است و امکان ساخت کلید ندارد.");
+            return;
+        }
+        if (!ValidateForm()) return;
+
+        var req = new KeystoreCreateRequest
+        {
+            ProjectName = ProjectNameBox.Text.Trim(),
+            Alias = AliasBox.Text.Trim(),
+            StorePassword = StorePwBox.Password,
+            KeyPassword = StorePwBox.Password,
+            CommonName = CnBox.Text.Trim(),
+            Organization = OrgBox.Text.Trim(),
+            CountryCode = CountryBox.Text.Trim().ToUpperInvariant()
+        };
+
+        KeyRecord? created;
+        try
+        {
+            Mouse.OverrideCursor = Cursors.Wait;
+            CreateButton.IsEnabled = false;
+            repo.CreateNew(req);
+            created = repo.Items.OrderByDescending(x => x.CreatedUtc).FirstOrDefault();
+        }
+        catch (Exception ex)
+        {
+            Fail(ex, "create key");
+            return;
+        }
+        finally
+        {
+            Mouse.OverrideCursor = null;
+            CreateButton.IsEnabled = !repo.IsReadOnly;
+        }
+
+        string details = "";
+        if (created != null)
+        {
+            try
+            {
+                var info = KeyRepository.Verify(created);
+                details = $"\n\nبررسی نهایی موفق بود:\nAlias: {info.Alias}\nاندازهٔ کلید: RSA {info.KeySize}\nاثر انگشت SHA-256:\n{info.Sha256Fingerprint}";
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("post-create verify", ex);
+            }
+        }
+
+        ClearForm();
+        UiService.ShowMessage("کلید ساخته شد",
+            "کلید ساخته، بررسی و رمزنگاری‌شده ذخیره شد." + details +
+            "\n\nقدم بعدی: از صفحهٔ «پشتیبان‌گیری» یک نسخهٔ پشتیبان رمزدار بگیرید.",
+            DialogKind.Success);
+
+        if (created != null) UiService.Navigate(NavPage.Projects, created);
+        else UiService.Navigate(NavPage.Projects);
+    }
+}
