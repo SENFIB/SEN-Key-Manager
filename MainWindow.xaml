@@ -1,359 +1,160 @@
-<Window x:Class="SENKeyManager.MainWindow"
+<Window x:Class="SenKeyManager.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="clr-namespace:SENKeyManager"
-        Title="SEN Key Manager — مدیریت کلید امضای اندروید"
-        Width="1120" Height="760" MinWidth="980" MinHeight="680"
-        FlowDirection="RightToLeft"
-        FontFamily="Segoe UI, Tahoma" FontSize="14"
-        Background="{DynamicResource BgBrush}"
-        Foreground="{DynamicResource TextBrush}"
+        Style="{StaticResource AppWindow}"
+        Title="SEN Key Manager"
+        Width="1200" Height="780" MinWidth="980" MinHeight="660"
         WindowStartupLocation="CenterScreen">
-
-  <Grid>
-    <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="240"/>
-      <ColumnDefinition Width="*"/>
-    </Grid.ColumnDefinitions>
-
-    <!-- ═════════ نوار کناری ═════════ -->
-    <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}"
-            BorderBrush="{DynamicResource BorderBrushC}" BorderThickness="1,0,0,0">
-      <DockPanel Margin="16">
-        <StackPanel DockPanel.Dock="Bottom">
-          <Button x:Name="BtnTheme" Content="🌓  تغییر تم تاریک / روشن" Click="BtnTheme_Click" Margin="0,0,0,10"/>
-          <TextBlock Text="نسخه 1.0.0 • کاملاً آفلاین" Foreground="{DynamicResource MutedBrush}"
-                     FontSize="11" HorizontalAlignment="Center"/>
-        </StackPanel>
-        <StackPanel>
-          <StackPanel Margin="6,10,6,26">
-            <TextBlock Text="🔐 SEN Key Manager" FontSize="19" FontWeight="Bold"
-                       FlowDirection="LeftToRight" Foreground="{DynamicResource AccentBrush}"/>
-            <TextBlock Text="مدیریت کلید امضای APK" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,4,0,0"/>
-          </StackPanel>
-          <RadioButton x:Name="NavDashboard" GroupName="nav" Style="{StaticResource NavButton}" Tag="Dashboard" Checked="Nav_Checked" Content="🏠   داشبورد"/>
-          <RadioButton x:Name="NavCreate" GroupName="nav" Style="{StaticResource NavButton}" Tag="Create" Checked="Nav_Checked" Content="➕   ساخت کلید جدید"/>
-          <RadioButton x:Name="NavProjects" GroupName="nav" Style="{StaticResource NavButton}" Tag="Projects" Checked="Nav_Checked" Content="🗂   پروژه‌ها و کلیدها"/>
-          <RadioButton x:Name="NavBackup" GroupName="nav" Style="{StaticResource NavButton}" Tag="Backup" Checked="Nav_Checked" Content="💾   پشتیبان‌گیری"/>
-          <RadioButton x:Name="NavSettings" GroupName="nav" Style="{StaticResource NavButton}" Tag="Settings" Checked="Nav_Checked" Content="🛡   تنظیمات امنیتی"/>
-        </StackPanel>
-      </DockPanel>
-    </Border>
-
-    <!-- ═════════ محتوا ═════════ -->
-    <Grid Grid.Column="1">
-
-      <!-- ───── داشبورد ───── -->
-      <ScrollViewer x:Name="PageDashboard" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="32">
-          <TextBlock Text="داشبورد" FontSize="26" FontWeight="Bold"/>
-          <TextBlock Text="مدیریت امن و آفلاین کلیدهای امضای اپلیکیشن‌های اندروید"
-                     Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,22"/>
-
-          <UniformGrid Columns="3">
-            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,0">
-              <StackPanel>
-                <TextBlock Text="تعداد کلیدهای ذخیره‌شده" Foreground="{DynamicResource MutedBrush}" FontSize="13"/>
-                <TextBlock x:Name="DashKeyCount" Text="0" FontSize="36" FontWeight="Bold" Margin="0,8,0,0"/>
-              </StackPanel>
-            </Border>
-            <Border Style="{StaticResource CardStyle}" Margin="12,0,0,0">
-              <StackPanel>
-                <TextBlock Text="وضعیت پشتیبان" Foreground="{DynamicResource MutedBrush}" FontSize="13"/>
-                <TextBlock x:Name="DashBackupText" Text="-" FontSize="15" FontWeight="SemiBold" Margin="0,14,0,0" TextWrapping="Wrap"/>
-              </StackPanel>
-            </Border>
-            <Border Style="{StaticResource CardStyle}" Margin="12,0,0,0">
-              <StackPanel>
-                <TextBlock Text="قفل برنامه (رمز ورود)" Foreground="{DynamicResource MutedBrush}" FontSize="13"/>
-                <TextBlock x:Name="DashLockText" Text="-" FontSize="15" FontWeight="SemiBold" Margin="0,14,0,0"/>
-              </StackPanel>
-            </Border>
-          </UniformGrid>
-
-          <Border x:Name="DashWarnBanner" Margin="0,16,0,0" Padding="16" CornerRadius="10"
-                  Background="{DynamicResource WarnBgBrush}" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1">
-            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WarnBrush}" FontWeight="SemiBold"
-                       Text="⚠ از کلیدهای فعلی هنوز نسخه پشتیبان تازه ندارید. همین حالا از صفحه «پشتیبان‌گیری» یک نسخه رمزگذاری‌شده بگیرید و آن را در جای امن (فلش، ابر شخصی) نگه دارید."/>
-          </Border>
-
-          <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0">
-            <StackPanel>
-              <TextBlock Text="هشدار مهم درباره گم شدن کلید" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource DangerBrush}"/>
-              <TextBlock TextWrapping="Wrap" Margin="0,10,0,0" LineHeight="26"
-                         Text="کلید امضا هویت اپلیکیشن شماست. اگر آن یا رمزهایش گم شود، دیگر نمی‌توانید به‌روزرسانی همان اپلیکیشن را با همان امضا منتشر کنید و کاربران فعلی نمی‌توانند روی نسخه قبلی نسخه جدید نصب کنند. هیچ‌کس (حتی سازنده این برنامه) نمی‌تواند آن را بازیابی کند. حتماً پشتیبان بگیرید."/>
-            </StackPanel>
-          </Border>
-
-          <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
-            <Button Style="{StaticResource AccentButton}" Content="➕  ساخت کلید جدید" Click="DashGoCreate_Click"/>
-            <Button Content="💾  تهیه پشتیبان" Click="DashGoBackup_Click" Margin="10,0,0,0"/>
-          </StackPanel>
-        </StackPanel>
-      </ScrollViewer>
-
-      <!-- ───── ساخت کلید ───── -->
-      <ScrollViewer x:Name="PageCreate" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-        <StackPanel Margin="32">
-          <TextBlock Text="ساخت کلید جدید" FontSize="26" FontWeight="Bold"/>
-          <TextBlock Text="کلید RSA 2048 با اعتبار ۱۰۰۰۰ روز در قالب PKCS#12 (سازگار با Gradle و apksigner)"
-                     Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,20"/>
-
-          <Border Style="{StaticResource CardStyle}" MaxWidth="740" HorizontalAlignment="Left">
-            <StackPanel>
-              <TextBlock Style="{StaticResource FieldLabel}" Text="نام پروژه (نام نمایشی، فارسی یا انگلیسی)" Margin="0,0,0,6"/>
-              <TextBox x:Name="TxtProject" MaxLength="60"/>
-
-              <TextBlock Style="{StaticResource FieldLabel}" Text="نام مستعار کلید (Alias) — فقط حروف انگلیسی، عدد، _ - ."/>
-              <TextBox x:Name="TxtAlias" Text="sen-key" FlowDirection="LeftToRight" MaxLength="64"/>
-
-              <TextBlock Style="{StaticResource FieldLabel}" Text="رمز Keystore (حداقل ۸ کاراکتر، فقط حروف و اعداد و علائم انگلیسی، بدون فاصله)"/>
-              <local:SecretBox x:Name="PwdStore"/>
-
-              <CheckBox x:Name="ChkSame" Margin="0,14,0,0" Checked="ChkSame_Changed" Unchecked="ChkSame_Changed"
-                        Content="رمز کلید همان رمز Keystore باشد (پیشنهادی و سازگارتر با فرمت PKCS#12)"/>
-
-              <StackPanel x:Name="PanelKeyPwd" Visibility="Collapsed">
-                <TextBlock Style="{StaticResource FieldLabel}" Text="رمز کلید (Key Password)"/>
-                <local:SecretBox x:Name="PwdKey"/>
-                <TextBlock Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="12"
-                           Text="توجه: بعضی ابزارهای قدیمی با رمزهای متفاوت در PKCS#12 مشکل دارند. اگر مطمئن نیستید، رمز یکسان بگذارید."/>
-              </StackPanel>
-
-              <Button x:Name="BtnGenPwd" Content="🎲  تولید رمز قوی و تصادفی" Click="BtnGenPwd_Click"
-                      HorizontalAlignment="Left" Margin="0,16,0,0"/>
-
-              <Expander Header="مشخصات گواهی (اختیاری)" Margin="0,18,0,0" Foreground="{DynamicResource MutedBrush}">
-                <StackPanel Margin="0,8,0,0">
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="نام (CN) — خالی بگذارید تا نام پروژه استفاده شود"/>
-                  <TextBox x:Name="TxtCN" MaxLength="64"/>
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="سازمان (O)"/>
-                  <TextBox x:Name="TxtOrg" MaxLength="64"/>
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="کد کشور (دو حرف انگلیسی، مثل IR)"/>
-                  <TextBox x:Name="TxtCountry" MaxLength="2" FlowDirection="LeftToRight" Width="100" HorizontalAlignment="Left"/>
-                </StackPanel>
-              </Expander>
-
-              <Border Margin="0,18,0,0" Padding="12" CornerRadius="8" Background="{DynamicResource Surface2Brush}">
-                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12.5"
-                           Text="الگوریتم: RSA 2048 • امضا: SHA256withRSA • اعتبار: ۱۰۰۰۰ روز • قالب: PKCS#12 • قبل از ذخیره، Keystore کامل خوانده و تست امضا می‌شود."/>
-              </Border>
-
-              <Button x:Name="BtnCreate" Style="{StaticResource AccentButton}" Content="🔑  ساخت کلید"
-                      Click="BtnCreate_Click" HorizontalAlignment="Left" Margin="0,18,0,0" Padding="28,11"/>
-              <TextBlock x:Name="TxtCreateStatus" Margin="0,12,0,0" TextWrapping="Wrap"/>
-            </StackPanel>
-          </Border>
-        </StackPanel>
-      </ScrollViewer>
-
-      <!-- ───── پروژه‌ها ───── -->
-      <Grid x:Name="PageProjects" Margin="32" Visibility="Collapsed">
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto"/>
-          <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-        <StackPanel>
-          <TextBlock Text="پروژه‌ها و کلیدها" FontSize="26" FontWeight="Bold"/>
-          <TextBlock Text="هر کلید را می‌توان برای چندین Workflow از همان اپلیکیشن دوباره استفاده کرد؛ کافی است Secret ها را کپی کنید."
-                     Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-        </StackPanel>
-
-        <Grid Grid.Row="1" Margin="0,20,0,0">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="300"/>
-            <ColumnDefinition Width="18"/>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="256"/>
             <ColumnDefinition Width="*"/>
-          </Grid.ColumnDefinitions>
+        </Grid.ColumnDefinitions>
 
-          <Grid>
-            <ListBox x:Name="KeyList" Background="Transparent" BorderThickness="0"
-                     ItemContainerStyle="{StaticResource KeyItemStyle}"
-                     SelectionChanged="KeyList_SelectionChanged"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <StackPanel>
-                    <TextBlock Text="{Binding ProjectName}" FontWeight="Bold" FontSize="15" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Text="{Binding AliasLine}" Foreground="{DynamicResource MutedBrush}" FontSize="12"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="0,5,0,0"/>
-                    <TextBlock Text="{Binding CreatedLine}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,3,0,0"/>
-                  </StackPanel>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-            <TextBlock x:Name="NoKeysText" Text="هنوز کلیدی ساخته نشده است." Foreground="{DynamicResource MutedBrush}"
-                       HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,30,0,0"/>
-          </Grid>
+        <!-- ═════════ منوی کناری ═════════ -->
+        <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
+            <Grid Margin="16,22,16,16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-          <Border Grid.Column="2" Style="{StaticResource CardStyle}">
-            <Grid>
-              <TextBlock x:Name="EmptyDetail" Text="یک پروژه را از لیست انتخاب کنید."
-                         Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              <ScrollViewer x:Name="DetailPanel" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-                <StackPanel>
-                  <DockPanel>
-                    <Button DockPanel.Dock="Left" Content="✏ تغییر نام نمایشی" x:Name="BtnRename" Click="BtnRename_Click"/>
-                    <TextBlock x:Name="DetTitle" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                  </DockPanel>
-
-                  <Grid Margin="0,16,0,0">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="110"/>
-                      <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                      <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
-                    </Grid.RowDefinitions>
-                    <TextBlock Text="Alias" Foreground="{DynamicResource MutedBrush}" Margin="0,4"/>
-                    <TextBlock x:Name="DetAlias" Grid.Column="1" FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="0,4"/>
-                    <TextBlock Grid.Row="1" Text="تاریخ ساخت" Foreground="{DynamicResource MutedBrush}" Margin="0,4"/>
-                    <TextBlock x:Name="DetCreated" Grid.Row="1" Grid.Column="1" Margin="0,4"/>
-                    <TextBlock Grid.Row="2" Text="اعتبار تا" Foreground="{DynamicResource MutedBrush}" Margin="0,4"/>
-                    <TextBlock x:Name="DetExpire" Grid.Row="2" Grid.Column="1" Margin="0,4"/>
-                    <TextBlock Grid.Row="3" Text="SHA-256" Foreground="{DynamicResource MutedBrush}" Margin="0,4"/>
-                    <TextBlock x:Name="DetSha" Grid.Row="3" Grid.Column="1" FontFamily="Consolas" FontSize="11.5"
-                               TextWrapping="Wrap" FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="0,4"/>
-                    <TextBlock Grid.Row="4" Text="Subject" Foreground="{DynamicResource MutedBrush}" Margin="0,4"/>
-                    <TextBlock x:Name="DetSubject" Grid.Row="4" Grid.Column="1" FlowDirection="LeftToRight"
-                               HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,4"/>
-                  </Grid>
-
-                  <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                    <Button x:Name="BtnTest" Content="✅ تست Keystore" Click="BtnTest_Click"/>
-                    <Button x:Name="BtnSaveKs" Content="📁 ذخیره فایل Keystore" Click="BtnSaveKs_Click" Margin="10,0,0,0"/>
-                    <Button x:Name="BtnGuide" Content="📄 خروجی فایل راهنما (TXT)" Click="BtnGuide_Click" Margin="10,0,0,0"/>
-                  </StackPanel>
-
-                  <TextBlock Text="مقادیر GitHub Secrets (هر کدام را جداگانه کپی کنید)" FontWeight="Bold" Margin="0,24,0,8"/>
-                  <Border Padding="14,8" CornerRadius="10" Background="{DynamicResource Surface2Brush}">
-                    <StackPanel>
-                      <Grid Margin="0,6">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="ANDROID_KEYSTORE_BASE64" FontFamily="Consolas" FlowDirection="LeftToRight" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="PrevBase64" Grid.Column="1" Foreground="{DynamicResource MutedBrush}" FlowDirection="LeftToRight" HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="12" TextTrimming="CharacterEllipsis" Margin="8,0"/>
-                        <Button Grid.Column="2" Content="کپی" Tag="ANDROID_KEYSTORE_BASE64" Click="CopySecret_Click"/>
-                      </Grid>
-                      <Grid Margin="0,6">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="ANDROID_KEY_ALIAS" FontFamily="Consolas" FlowDirection="LeftToRight" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="PrevAlias" Grid.Column="1" Foreground="{DynamicResource MutedBrush}" FlowDirection="LeftToRight" HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="12" Margin="8,0"/>
-                        <Button Grid.Column="2" Content="کپی" Tag="ANDROID_KEY_ALIAS" Click="CopySecret_Click"/>
-                      </Grid>
-                      <Grid Margin="0,6">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="ANDROID_STORE_PASSWORD" FontFamily="Consolas" FlowDirection="LeftToRight" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="1" Text="••••••••••••" Foreground="{DynamicResource MutedBrush}" FlowDirection="LeftToRight" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0"/>
-                        <Button Grid.Column="2" Content="کپی" Tag="ANDROID_STORE_PASSWORD" Click="CopySecret_Click"/>
-                      </Grid>
-                      <Grid Margin="0,6">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="ANDROID_KEY_PASSWORD" FontFamily="Consolas" FlowDirection="LeftToRight" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="1" Text="••••••••••••" Foreground="{DynamicResource MutedBrush}" FlowDirection="LeftToRight" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0"/>
-                        <Button Grid.Column="2" Content="کپی" Tag="ANDROID_KEY_PASSWORD" Click="CopySecret_Click"/>
-                      </Grid>
+                <!-- لوگو -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="6,0,6,26">
+                    <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource AccentBrush}">
+                        <TextBlock Text="🔑" FontFamily="Segoe UI Emoji" FontSize="22"
+                                   Foreground="{DynamicResource OnAccentBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="SEN Key Manager" FontWeight="Bold" FontSize="16"/>
+                        <TextBlock Text="مدیریت کلید امضای APK" Style="{StaticResource MutedText}"
+                                   FontSize="12" Margin="0,2,0,0"/>
                     </StackPanel>
-                  </Border>
-                  <TextBlock x:Name="DetStatus" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SuccessBrush}"/>
-
-                  <Button x:Name="BtnDelete" Style="{StaticResource DangerButton}" Content="🗑 حذف این کلید"
-                          Click="BtnDelete_Click" HorizontalAlignment="Left" Margin="0,24,0,0"/>
                 </StackPanel>
-              </ScrollViewer>
+
+                <!-- آیتم‌های منو -->
+                <StackPanel Grid.Row="1">
+                    <RadioButton x:Name="NavDashboard" Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Tag="Dashboard" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource IconText}" Text="&#xE80F;" Width="28"/>
+                            <TextBlock Text="داشبورد" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavCreateKey" Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Tag="CreateKey" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource IconText}" Text="&#xE710;" Width="28"/>
+                            <TextBlock Text="ساخت کلید جدید" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavProjects" Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Tag="Projects" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource IconText}" Text="&#xE8F1;" Width="28"/>
+                            <TextBlock Text="مدیریت پروژه‌ها" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavBackup" Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Tag="Backup" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource IconText}" Text="&#xE74E;" Width="28"/>
+                            <TextBlock Text="پشتیبان‌گیری" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavSecurity" Style="{StaticResource NavItem}" GroupName="Nav"
+                                 Tag="Security" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource IconText}" Text="&#xE72E;" Width="28"/>
+                            <TextBlock Text="تنظیمات امنیتی" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+
+                <!-- پایین منو -->
+                <StackPanel Grid.Row="2">
+                    <Border Style="{StaticResource Divider}" Margin="0,0,0,12"/>
+
+                    <Button x:Name="ThemeButton" Style="{StaticResource GhostButton}"
+                            HorizontalContentAlignment="Left" Click="ThemeButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="ThemeIcon" Style="{StaticResource IconText}" Text="&#xE706;" Width="28"/>
+                            <TextBlock x:Name="ThemeText" Text="تم روشن" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <StackPanel Orientation="Horizontal" Margin="10,12,6,0">
+                        <TextBlock Style="{StaticResource IconText}" Text="&#xE72E;" FontSize="12"
+                                   Foreground="{DynamicResource SuccessBrush}" Margin="0,0,6,0"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" MaxWidth="190"
+                                   Text="کاملاً آفلاین؛ هیچ اطلاعاتی به اینترنت ارسال نمی‌شود."/>
+                    </StackPanel>
+                    <TextBlock Text="نسخه ۱٫۰٫۰" Style="{StaticResource MutedText}" FontSize="11.5"
+                               Margin="10,8,0,0"/>
+                </StackPanel>
             </Grid>
-          </Border>
+        </Border>
+
+        <!-- ═════════ محتوا ═════════ -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- بنرها -->
+            <StackPanel Grid.Row="0">
+                <Border x:Name="ReadOnlyBanner" Style="{StaticResource AlertDanger}"
+                        Margin="28,20,28,0" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource IconText}" Text="&#xE783;" FontSize="20"
+                                   Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Top"
+                                   Margin="0,2,0,0"/>
+                        <TextBlock x:Name="ReadOnlyText" Margin="12,0,0,0" TextWrapping="Wrap"
+                                   MaxWidth="820" LineHeight="22"/>
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="BackupBanner" Style="{StaticResource AlertWarning}"
+                        Margin="28,16,28,0" Visibility="Collapsed">
+                    <DockPanel LastChildFill="True">
+                        <Button DockPanel.Dock="Right" Content="پشتیبان‌گیری" Margin="12,0,0,0"
+                                Click="BackupBanner_Click"/>
+                        <TextBlock Style="{StaticResource IconText}" Text="&#xE7BA;" FontSize="20"
+                                   Foreground="{DynamicResource WarningBrush}" Margin="0,0,12,0"/>
+                        <TextBlock x:Name="BackupBannerText" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- میزبان صفحه‌ها -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ContentControl x:Name="PageHost" Margin="32,26,32,34" MaxWidth="1100"
+                                HorizontalAlignment="Stretch" IsTabStop="False"/>
+            </ScrollViewer>
         </Grid>
-      </Grid>
 
-      <!-- ───── پشتیبان‌گیری ───── -->
-      <ScrollViewer x:Name="PageBackup" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-        <StackPanel Margin="32">
-          <TextBlock Text="پشتیبان‌گیری و بازیابی" FontSize="26" FontWeight="Bold"/>
-          <TextBlock Text="نسخه پشتیبان با AES-256-GCM و رمز شما رمزگذاری می‌شود"
-                     Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,20"/>
-
-          <Border Padding="16" CornerRadius="10" Background="{DynamicResource WarnBgBrush}"
-                  BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1" MaxWidth="740" HorizontalAlignment="Left">
-            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WarnBrush}" FontWeight="SemiBold" LineHeight="26"
-                       Text="⚠ هشدار جدی: اگر هم کامپیوتر خراب شود و هم نسخه پشتیبان نداشته باشید، کلید برای همیشه از دست می‌رود و دیگر نمی‌توانید اپ خود را به‌روزرسانی کنید. نسخه پشتیبان را در حداقل دو جای امن نگه دارید. رمز پشتیبان را هم فراموش نکنید؛ بدون آن، فایل قابل بازیابی نیست."/>
-          </Border>
-
-          <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0" MaxWidth="740" HorizontalAlignment="Left">
-            <StackPanel>
-              <TextBlock x:Name="BackupLastText" Foreground="{DynamicResource MutedBrush}"/>
-              <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                <Button x:Name="BtnBackup" Style="{StaticResource AccentButton}" Content="💾  تهیه نسخه پشتیبان رمزگذاری‌شده" Click="BtnBackup_Click"/>
-                <Button x:Name="BtnRestore" Content="📥  بازیابی از نسخه پشتیبان" Click="BtnRestore_Click" Margin="10,0,0,0"/>
-              </StackPanel>
-              <TextBlock Text="بازیابی هرگز کلید موجود را جایگزین نمی‌کند؛ کلیدهای تکراری رد می‌شوند و فقط کلیدهای جدید اضافه می‌شوند."
-                         Foreground="{DynamicResource MutedBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,14,0,0"/>
+        <!-- اعلان کوچک (Toast) -->
+        <Border x:Name="ToastBorder" Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                Margin="24,0,24,28" Padding="18,12" CornerRadius="12" BorderThickness="1"
+                Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource LineBrush}"
+                Visibility="Collapsed" Opacity="0" IsHitTestVisible="False" MaxWidth="640">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.35" Color="Black"/>
+            </Border.Effect>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="ToastIcon" Style="{StaticResource IconText}" FontSize="18"/>
+                <TextBlock x:Name="ToastText" Margin="12,0,0,0" TextWrapping="Wrap"
+                           VerticalAlignment="Center" MaxWidth="540"/>
             </StackPanel>
-          </Border>
-
-          <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0" MaxWidth="740" HorizontalAlignment="Left">
-            <StackPanel>
-              <TextBlock Text="انتقال به کامپیوتر دیگر" FontWeight="Bold" FontSize="16"/>
-              <TextBlock TextWrapping="Wrap" LineHeight="28" Margin="0,10,0,0"
-                         Text="۱) در این کامپیوتر نسخه پشتیبان بگیرید.&#x0A;۲) فایل .senbak را به کامپیوتر جدید ببرید.&#x0A;۳) در کامپیوتر جدید SEN Key Manager را اجرا کنید و «بازیابی از نسخه پشتیبان» را بزنید.&#x0A;۴) رمز پشتیبان را وارد کنید. (اطلاعات داخل برنامه به حساب ویندوز وابسته است و مستقیم کپی نمی‌شود؛ انتقال فقط از طریق پشتیبان انجام می‌شود.)"/>
-            </StackPanel>
-          </Border>
-        </StackPanel>
-      </ScrollViewer>
-
-      <!-- ───── تنظیمات امنیتی ───── -->
-      <ScrollViewer x:Name="PageSettings" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-        <StackPanel Margin="32">
-          <TextBlock Text="تنظیمات امنیتی" FontSize="26" FontWeight="Bold"/>
-          <TextBlock Text="ظاهر، کلیپ‌بورد و قفل برنامه" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,20"/>
-
-          <Border Style="{StaticResource CardStyle}" MaxWidth="740" HorizontalAlignment="Left">
-            <StackPanel>
-              <TextBlock Text="ظاهر برنامه" FontWeight="Bold" FontSize="16"/>
-              <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                <RadioButton x:Name="RbDark" GroupName="theme" Content="تم تاریک" Checked="Theme_Checked" Margin="0,0,24,0"/>
-                <RadioButton x:Name="RbLight" GroupName="theme" Content="تم روشن" Checked="Theme_Checked"/>
-              </StackPanel>
-            </StackPanel>
-          </Border>
-
-          <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0" MaxWidth="740" HorizontalAlignment="Left">
-            <StackPanel>
-              <TextBlock Text="پاک‌سازی خودکار کلیپ‌بورد" FontWeight="Bold" FontSize="16"/>
-              <TextBlock Text="بعد از کپی رمز یا کلید، کلیپ‌بورد پس از چند ثانیه پاک می‌شود (۰ = غیرفعال)."
-                         Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,10" TextWrapping="Wrap"/>
-              <StackPanel Orientation="Horizontal">
-                <TextBox x:Name="TxtClipSeconds" Width="100" FlowDirection="LeftToRight"/>
-                <TextBlock Text="ثانیه" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                <Button x:Name="BtnSaveClip" Content="ذخیره" Click="BtnSaveClip_Click" Margin="14,0,0,0"/>
-              </StackPanel>
-            </StackPanel>
-          </Border>
-
-          <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0" MaxWidth="740" HorizontalAlignment="Left">
-            <StackPanel>
-              <TextBlock Text="قفل برنامه با رمز" FontWeight="Bold" FontSize="16"/>
-              <TextBlock x:Name="SetLockStatus" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" TextWrapping="Wrap"/>
-              <TextBlock Foreground="{DynamicResource WarnBrush}" Margin="0,6,0,10" TextWrapping="Wrap" FontSize="12.5"
-                         Text="با فعال‌کردن قفل، اطلاعات علاوه بر DPAPI با رمز شما هم رمزگذاری می‌شود. اگر رمز را فراموش کنید، فقط با نسخه پشتیبان می‌توانید کلیدها را برگردانید."/>
-              <StackPanel Orientation="Horizontal">
-                <Button x:Name="BtnSetLock" Content="تنظیم رمز برنامه" Click="BtnSetLock_Click"/>
-                <Button x:Name="BtnRemoveLock" Content="حذف رمز برنامه" Click="BtnRemoveLock_Click" Margin="10,0,0,0"/>
-              </StackPanel>
-            </StackPanel>
-          </Border>
-
-          <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0" MaxWidth="740" HorizontalAlignment="Left">
-            <StackPanel>
-              <TextBlock Text="وضعیت امنیتی" FontWeight="Bold" FontSize="16"/>
-              <TextBlock TextWrapping="Wrap" LineHeight="28" Margin="0,10,0,0"
-                         Text="✔ اطلاعات با Windows DPAPI (مخصوص حساب کاربری شما) رمزگذاری و ذخیره می‌شود.&#x0A;✔ برنامه هیچ اتصال اینترنتی ندارد و هیچ داده‌ای ارسال نمی‌کند.&#x0A;✔ هیچ Log یا فایل موقتی از رمزها و کلید خصوصی ساخته نمی‌شود.&#x0A;✔ هنگام کپی، مقدار از تاریخچه کلیپ‌بورد ویندوز و همگام‌سازی ابری مستثنی می‌شود.&#x0A;✔ حذف یا تغییر کلید همیشه با هشدار انجام می‌شود و کلید موجود هرگز بی‌اجازه جایگزین نمی‌شود."/>
-              <TextBlock Text="مسیر ذخیره داده‌ها:" Foreground="{DynamicResource MutedBrush}" Margin="0,14,0,4" FontSize="12.5"/>
-              <TextBox x:Name="TxtDataPath" IsReadOnly="True" FlowDirection="LeftToRight" FontSize="12"/>
-            </StackPanel>
-          </Border>
-        </StackPanel>
-      </ScrollViewer>
-
+        </Border>
     </Grid>
-  </Grid>
 </Window>
