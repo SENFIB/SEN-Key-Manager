@@ -1,0 +1,50 @@
+<Window x:Class="SenKeyManager.Views.DialogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource AppWindow}"
+        Title="SEN Key Manager"
+        Width="540" SizeToContent="Height" MinHeight="170"
+        ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="28,24,28,22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- عنوان و آیکون -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal">
+            <Border x:Name="IconBox" Width="46" Height="46" CornerRadius="23"
+                    Background="{DynamicResource AccentSoftBrush}">
+                <TextBlock x:Name="IconText" Style="{StaticResource IconText}" FontSize="22"
+                           HorizontalAlignment="Center" Text="&#xE946;"
+                           Foreground="{DynamicResource AccentBrush}"/>
+            </Border>
+            <TextBlock x:Name="TitleText" Margin="14,0,0,0" VerticalAlignment="Center"
+                       FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="400"/>
+        </StackPanel>
+
+        <!-- متن پیام -->
+        <ScrollViewer x:Name="MessageScroll" Grid.Row="1" MaxHeight="280" Margin="0,16,0,0"
+                      VerticalScrollBarVisibility="Auto">
+            <TextBlock x:Name="MessageText" TextWrapping="Wrap" LineHeight="24"/>
+        </ScrollViewer>
+
+        <!-- ورودی -->
+        <StackPanel x:Name="InputPanel" Grid.Row="2" Margin="0,16,0,0" Visibility="Collapsed">
+            <TextBlock x:Name="InputLabel" Style="{StaticResource FieldLabel}" TextWrapping="Wrap"/>
+            <TextBox x:Name="InputText" TextChanged="Input_Changed"/>
+            <PasswordBox x:Name="InputPassword" PasswordChanged="Input_Changed"/>
+        </StackPanel>
+
+        <!-- دکمه‌ها -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,22,0,0">
+            <Button x:Name="OkButton" Style="{StaticResource PrimaryButton}" MinWidth="110"
+                    IsDefault="True" Click="Ok_Click"/>
+            <Button x:Name="CancelButton" MinWidth="110" Margin="10,0,0,0"
+                    IsCancel="True" Click="Cancel_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
