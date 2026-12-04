@@ -45,7 +45,7 @@ public sealed class KeyRecord
     {
         var pc = new PersianCalendar();
         return string.Create(CultureInfo.InvariantCulture,
-            $"{pc.GetYear(d):0000}/{pc.GetMonth(d):00}/{pc.GetDay(d):00}  {d:HH:mm}");
+            $"{pc.GetYear(d):0000}/{pc.GetMonth(d):00}/{pc.GetDayOfMonth(d):00}  {d:HH:mm}");
     }
 
     /// <summary>عمداً رمزها را چاپ نمی‌کند تا هیچ‌وقت وارد Log نشوند.</summary>
