@@ -1,0 +1,107 @@
+name: Build SEN Key Manager
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish (self-contained single-file, win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish SENKeyManager/SENKeyManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o out
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path "out/SEN-Key-Manager.exe")) { Write-Host "::error::EXE not found"; exit 1 }
+          Get-Item out/SEN-Key-Manager.exe | Select-Object Name, Length
+
+      - name: Self-test (generate keystores with the real app code)
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'out\SEN-Key-Manager.exe'
+          $dir = Join-Path $PWD 'selftest'
+          $p = Start-Process -FilePath $exe -ArgumentList '--selftest', "`"$dir`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) {
+            if (Test-Path "$dir\error.txt") { Get-Content "$dir\error.txt" }
+            Write-Host "::error::Self-test failed with exit code $($p.ExitCode)"
+            exit 1
+          }
+          Get-ChildItem $dir
+
+      - name: Java compatibility test (keytool + jarsigner)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = Join-Path $PWD 'selftest'
+          Set-Content -Path "$dir\readme.txt" -Value 'hello'
+          Compress-Archive -Path "$dir\readme.txt" -DestinationPath "$dir\base.zip" -Force
+          Move-Item "$dir\base.zip" "$dir\base.jar" -Force
+          $critical = $false
+          $checked = 0
+          foreach ($name in 'JAVA_HOME_8_X64','JAVA_HOME_11_X64','JAVA_HOME_17_X64','JAVA_HOME_21_X64') {
+            $jh = [Environment]::GetEnvironmentVariable($name)
+            if (-not $jh -or -not (Test-Path "$jh\bin\keytool.exe")) { Write-Host "[$name] not found - skipped"; continue }
+            $checked++
+            Write-Host "=== $name ==="
+            $kt = "$jh\bin\keytool.exe"
+            $js = "$jh\bin\jarsigner.exe"
+            $out = & $kt -list -keystore "$dir\test.keystore" -storetype PKCS12 -storepass SenTest123456 2>&1 | Out-String
+            $listOk = ($LASTEXITCODE -eq 0) -and ($out -match 'selftestalias')
+            Copy-Item "$dir\base.jar" "$dir\t.jar" -Force
+            $out2 = & $js -storetype PKCS12 -keystore "$dir\test.keystore" -storepass SenTest123456 -keypass SenTest123456 "$dir\t.jar" selftestalias 2>&1 | Out-String
+            $signOk = ($LASTEXITCODE -eq 0)
+            $out3 = & $js -verify "$dir\t.jar" 2>&1 | Out-String
+            $verOk = ($out3 -match 'jar verified')
+            Copy-Item "$dir\base.jar" "$dir\t2.jar" -Force
+            $out4 = & $js -storetype PKCS12 -keystore "$dir\test2.keystore" -storepass SenStorePass111 -keypass SenKeyPass22222 "$dir\t2.jar" selftestalias 2>&1 | Out-String
+            $diffOk = ($LASTEXITCODE -eq 0)
+            Write-Host "list=$listOk sign=$signOk verify=$verOk differentPasswords=$diffOk"
+            if (-not ($listOk -and $signOk -and $verOk)) {
+              Write-Host $out
+              Write-Host $out2
+              Write-Host $out3
+              if ($name -ne 'JAVA_HOME_8_X64') { $critical = $true }
+            }
+            if (-not $diffOk) {
+              Write-Host "::warning::$name did not accept different store/key passwords"
+              Write-Host $out4
+            }
+          }
+          if ($checked -eq 0) { Write-Host '::error::No JDK found on runner'; exit 1 }
+          if ($critical) { Write-Host '::error::Java compatibility test failed'; exit 1 }
+
+      - name: Prepare dist
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Copy-Item out/SEN-Key-Manager.exe dist/SEN-Key-Manager.exe
+          $h = (Get-FileHash dist/SEN-Key-Manager.exe -Algorithm SHA256).Hash
+          Set-Content -Path dist/SHA256.txt -Value "$h  SEN-Key-Manager.exe"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SEN-Key-Manager-win-x64
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release (only for tags)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/SEN-Key-Manager.exe
+            dist/SHA256.txt
