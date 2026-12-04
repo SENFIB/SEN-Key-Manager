@@ -9,16 +9,13 @@
 
     <AssemblyName>SEN-Key-Manager</AssemblyName>
     <RootNamespace>SenKeyManager</RootNamespace>
-    <Product>SEN Key Manager</Product>
     <Version>1.0.0</Version>
 
-    <!-- خروجی مستقل، تک‌فایل، بدون نیاز به نصب .NET یا Java -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
-    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-    <PublishTrimmed>false</PublishTrimmed>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <DebugType>none</DebugType>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
